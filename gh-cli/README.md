@@ -1196,6 +1196,15 @@ Gets the count of discussions in all organizations in a given enterprise
 
 Gets the list of organizations a user is a member of. This only returns organizations accessible to the person running the script, i.e.: organizations they are also a member of, or public organizations
 
+### get-organizations-ip-allow-list.sh
+
+Gets the IP allow list entries for all organizations in an enterprise (output includes the organization name)
+
+Usage: `./get-organizations-ip-allow-list.sh <enterprise slug> [hostname] > output.tsv`
+
+> [!NOTE]
+> Requires the `read:enterprise` and `admin:org` scopes
+
 ### get-organizations-projects-count-classic.sh
 
 Gets the count of organization projects (classic projects) in all organizations in a given enterprise
@@ -1211,6 +1220,13 @@ Gets the usage of CODEOWNERS files in all repositories in all organizations in a
 ### get-organizations-repositories-discussions-count.sh
 
 Gets the usage of discussions in all repositories in all organizations in a given enterprise (org-wide discussions have to be created in a repository, so this covers that as well)
+
+### get-organizations-repositories-submodules.sh
+
+Gets the git submodules (from the root `.gitmodules` file at `HEAD`) for all repositories in all organizations in a given enterprise without cloning, output is a TSV with `Organization`, `Repository`, and `Submodule` (url) columns, one row per submodule
+
+> [!NOTE]
+> Requires the `read:enterprise` and `read:org` scopes
 
 ### get-organizations-self-hosted-runners-organization-runners.sh
 
@@ -1378,6 +1394,20 @@ Usage:
 ```
 
 Returns a simple list of repository names followed by a count summary.
+
+### get-repositories-webhooks-csv-for-enterprise.sh
+
+Gets a TSV list of repository webhooks for all organizations in a GitHub enterprise. Based on `get-repositories-webhooks-csv.sh`
+
+Usage:
+
+```shell
+./get-repositories-webhooks-csv-for-enterprise.sh my-enterprise [hostname] > webhooks.tsv
+```
+
+Columns: organization, repository, active, url, secret (masked by the API)
+
+Requires the `read:org`, `read:enterprise`, and `admin:repo_hook` scopes
 
 ### get-repositories-webhooks-csv.sh
 

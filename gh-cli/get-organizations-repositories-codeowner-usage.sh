@@ -49,27 +49,30 @@ echo -e "Repository\tUses Codeowners"
 
 errors=""
 
-for org in $organizations
-do
-  output=$(gh api graphql --paginate --hostname $hostname -f orgName="$org" -f query='
-    query getOrganizationRepositories($orgName: String! $endCursor: String) {
+# fetches one page of repositories; prints "PAGE<TAB>hasNextPage<TAB>endCursor" followed by one TSV row per repository
+fetch_page() {
+  local org=$1 size=$2 cursor=$3
+  local args=(-f orgName="$org" -F pageSize="$size")
+  [ -n "$cursor" ] && args+=(-f cursor="$cursor")
+  gh api graphql --hostname "$hostname" "${args[@]}" -f query='
+    query getOrganizationRepositories($orgName: String!, $pageSize: Int!, $cursor: String) {
       organization(login: $orgName) {
-        repositories(first: 100, after: $endCursor) {
+        repositories(first: $pageSize, after: $cursor) {
           nodes {
             nameWithOwner
             root: object(expression: "HEAD:CODEOWNERS") {
               ... on Blob {
-                text
+                byteSize
               }
             }
             github: object(expression: "HEAD:.github/CODEOWNERS") {
               ... on Blob {
-                text
+                byteSize
               }
             }
             docs: object(expression: "HEAD:docs/CODEOWNERS") {
               ... on Blob {
-                text
+                byteSize
               }
             }
           }
@@ -79,13 +82,59 @@ do
           }
         }
       }
-    }' --jq '.data.organization.repositories.nodes[] | {nameWithOwner: .nameWithOwner, hasCodeowners: if .root.text or .github.text or .docs.text then "TRUE" else "FALSE" end} | [.nameWithOwner, .hasCodeowners] | @tsv' 2>&1)
+    }' --jq '.data.organization.repositories | ["PAGE", .pageInfo.hasNextPage, .pageInfo.endCursor], (.nodes[] | [.nameWithOwner, (if .root.byteSize != null or .github.byteSize != null or .docs.byteSize != null then "TRUE" else "FALSE" end)]) | @tsv' 2>&1
+}
 
-  if [ $? -ne 0 ]; then
-    errors="$errors\nError accessing organization: $org:\n$output"
-  elif [ -n "$output" ]; then
-    echo "$output"
-  fi
+# lightweight query (no file lookups) used to identify and skip a repository that keeps failing
+fetch_name_only() {
+  local org=$1 cursor=$2
+  local args=(-f orgName="$org")
+  [ -n "$cursor" ] && args+=(-f cursor="$cursor")
+  gh api graphql --hostname "$hostname" "${args[@]}" -f query='
+    query($orgName: String!, $cursor: String) {
+      organization(login: $orgName) {
+        repositories(first: 1, after: $cursor) {
+          nodes { nameWithOwner }
+          pageInfo { endCursor hasNextPage }
+        }
+      }
+    }' --jq '.data.organization.repositories | ["PAGE", .pageInfo.hasNextPage, .pageInfo.endCursor], (.nodes[] | [.nameWithOwner, "ERROR"]) | @tsv' 2>&1
+}
+
+for org in $organizations
+do
+  cursor=""
+  has_next="true"
+  count=0
+  while [ "$has_next" = "true" ]; do
+    result=""
+    status=1
+    # back off on page size: 25 -> 5 -> 1, retrying each size once
+    for size in 25 25 5 5 1 1; do
+      result=$(fetch_page "$org" "$size" "$cursor")
+      status=$?
+      [ $status -eq 0 ] && break
+      echo "  [$org] failed after $count repositories (page size $size, cursor '${cursor}'): $(echo "$result" | head -1)" >&2
+      sleep 3
+    done
+
+    if [ $status -ne 0 ]; then
+      # even a single repository fails: report it and skip over it
+      result=$(fetch_name_only "$org" "$cursor")
+      status=$?
+      if [ $status -ne 0 ]; then
+        errors="$errors\nError accessing organization: $org (after $count repositories, cursor '$cursor'):\n$result"
+        break
+      fi
+      errors="$errors\nSkipped repository that failed to load: $(echo "$result" | grep -v '^PAGE' | cut -f1) (organization: $org)"
+    fi
+
+    echo "$result" | grep -v '^PAGE'
+    count=$((count + $(echo "$result" | grep -vc '^PAGE')))
+    has_next=$(echo "$result" | grep '^PAGE' | cut -f2)
+    cursor=$(echo "$result" | grep '^PAGE' | cut -f3)
+    echo "  [$org] processed $count repositories" >&2
+  done
 done
 
 if [ -n "$errors" ]; then
