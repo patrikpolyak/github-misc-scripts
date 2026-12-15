@@ -914,6 +914,9 @@ See the [docs](https://docs.github.com/en/graphql/reference/objects#enterpriseow
 
 Get a list of all members in an enterprise
 
+> [!NOTE]
+> Requires the `read:enterprise` and `read:user` (or `user:email`) scopes - the `email` field needs one of the user scopes
+
 ### get-enterprise-organizations-for-user.sh
 
 Get a list of organizations in an enterprise the user is a member of
@@ -1235,6 +1238,15 @@ Gets a list of self-hosted runners configured at the organization level for all 
 ### get-organizations-settings.sh
 
 Gets the settings for all organizations in an enterprise
+
+### get-organizations-teams.sh
+
+Gets the teams (and team information) for all organizations in a given enterprise, output is a TSV (default) with `Org`, `Team Slug`, `Name`, `Privacy`, `Parent Team`, `Permission`, and `Description` columns, or `json` for all fields
+
+Usage: `./get-organizations-teams.sh <enterprise slug> [hostname] [tsv|json] > output.tsv`
+
+> [!NOTE]
+> Requires the `read:org` and `read:enterprise` scopes
 
 ### get-organizations-webhooks-count.sh
 
