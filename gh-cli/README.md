@@ -895,6 +895,17 @@ Additional resources:
 - [Searching the audit log for your enterprise](https://docs.github.com/en/enterprise-cloud@latest/admin/monitoring-activity-in-your-enterprise/reviewing-audit-logs-for-your-enterprise/searching-the-audit-log-for-your-enterprise)
 - [Get the audit log for an enterprise](https://docs.github.com/en/enterprise-cloud@latest/rest/enterprise-admin/audit-log?apiVersion=2022-11-28#get-the-audit-log-for-an-enterprise)
 
+### get-enterprise-consumed-licenses.sh
+
+Gets the consumed licenses (users) for an enterprise and flattens them into one row per user, with the same columns as the portal's licensing CSV report. Output is a TSV (default) or CSV with no data dropped - list values (roles, emails, orgs with pending invites) are joined with `;` - or `json` for the raw API response
+
+Usage: `./get-enterprise-consumed-licenses.sh <enterprise slug> [hostname] [tsv|csv|json] > output.tsv`
+
+> [!NOTE]
+> Requires the `read:enterprise` scope and enterprise owner or billing manager access
+>
+> The same report can also be downloaded manually from the portal: Enterprise > Billing and licensing > Licensing > "Download CSV report"
+
 ### get-enterprise-id.sh
 
 Get the enterprise ID used for other GraphQL calls. Use the URL slug of the Enterprise as the input.
