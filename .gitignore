@@ -1,4 +1,5 @@
 *.csv
+*.tsv
 *.txt
 **/.DS_Store
 *.pem

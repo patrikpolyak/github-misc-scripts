@@ -895,6 +895,17 @@ Additional resources:
 - [Searching the audit log for your enterprise](https://docs.github.com/en/enterprise-cloud@latest/admin/monitoring-activity-in-your-enterprise/reviewing-audit-logs-for-your-enterprise/searching-the-audit-log-for-your-enterprise)
 - [Get the audit log for an enterprise](https://docs.github.com/en/enterprise-cloud@latest/rest/enterprise-admin/audit-log?apiVersion=2022-11-28#get-the-audit-log-for-an-enterprise)
 
+### get-enterprise-consumed-licenses.sh
+
+Gets the consumed licenses (users) for an enterprise and flattens them into one row per user, with the same columns as the portal's licensing CSV report. Output is a TSV (default) or CSV with no data dropped - list values (roles, emails, orgs with pending invites) are joined with `;` - or `json` for the raw API response
+
+Usage: `./get-enterprise-consumed-licenses.sh <enterprise slug> [hostname] [tsv|csv|json] > output.tsv`
+
+> [!NOTE]
+> Requires the `read:enterprise` scope and enterprise owner or billing manager access
+>
+> The same report can also be downloaded manually from the portal: Enterprise > Billing and licensing > Licensing > "Download CSV report"
+
 ### get-enterprise-id.sh
 
 Get the enterprise ID used for other GraphQL calls. Use the URL slug of the Enterprise as the input.
@@ -913,6 +924,9 @@ See the [docs](https://docs.github.com/en/graphql/reference/objects#enterpriseow
 ### get-enterprise-members.sh
 
 Get a list of all members in an enterprise
+
+> [!NOTE]
+> Requires the `read:enterprise` and `read:user` (or `user:email`) scopes - the `email` field needs one of the user scopes
 
 ### get-enterprise-organizations-for-user.sh
 
@@ -1235,6 +1249,15 @@ Gets a list of self-hosted runners configured at the organization level for all 
 ### get-organizations-settings.sh
 
 Gets the settings for all organizations in an enterprise
+
+### get-organizations-teams.sh
+
+Gets the teams (and team information) for all organizations in a given enterprise, output is a TSV (default) with `Org`, `Team Slug`, `Name`, `Privacy`, `Parent Team`, `Permission`, and `Description` columns, or `json` for all fields
+
+Usage: `./get-organizations-teams.sh <enterprise slug> [hostname] [tsv|json] > output.tsv`
+
+> [!NOTE]
+> Requires the `read:org` and `read:enterprise` scopes
 
 ### get-organizations-webhooks-count.sh
 
